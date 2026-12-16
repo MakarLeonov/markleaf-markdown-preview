@@ -14,7 +14,7 @@ final class PreviewProvider: QLPreviewProvider, QLPreviewingController {
                 throw CocoaError(.fileNoSuchFile)
             }
             let css = try String(contentsOf: styleURL, encoding: .utf8)
-            let document = try MarkdownDocument.read(url)
+            let document = try PreviewDocument.read(url)
             return Data(document.html(css: css).utf8)
         }
         handler(reply, nil)
