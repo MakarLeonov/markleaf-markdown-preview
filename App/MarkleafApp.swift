@@ -15,6 +15,7 @@ struct MarkleafApp: App {
 
 private struct SetupView: View {
     @State private var errorMessage: String?
+    @State private var sampleExtension = "md"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,20 +25,18 @@ private struct SetupView: View {
                 .accessibilityHidden(true)
             Text("Markleaf")
                 .font(.system(size: 32, weight: .bold, design: .rounded))
-            Text("Markdown в Quick Look")
+            Text("Markdown, JSON и YAML в Quick Look")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .padding(.top, 3)
-            HStack(spacing: 12) {
-                Label("Маршрут.md", systemImage: "doc.text")
-                Image(systemName: "arrow.right")
-                    .foregroundStyle(.secondary)
-                Label("Пробел", systemImage: "space")
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 5)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+            Picker("Формат примера", selection: $sampleExtension) {
+                Text("Markdown").tag("md")
+                Text("JSON").tag("json")
+                Text("YAML").tag("yaml")
             }
-            .font(.system(size: 14, weight: .medium))
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 276)
             .padding(.vertical, 22)
             Text("Выберите файл в Finder и нажмите пробел.\nMarkleaf работает и после закрытия окна.")
                 .multilineTextAlignment(.center)
@@ -68,7 +67,7 @@ private struct SetupView: View {
     // Reveal a disposable copy. The original in the signed app bundle stays read-only.
     private func revealSample() {
         do {
-            guard let sample = Bundle.main.url(forResource: "Маршрут", withExtension: "md") else {
+            guard let sample = Bundle.main.url(forResource: "Маршрут", withExtension: sampleExtension) else {
                 throw CocoaError(.fileNoSuchFile)
             }
             let manager = Foundation.FileManager.default

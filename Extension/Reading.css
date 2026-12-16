@@ -125,6 +125,45 @@ pre code { font-size: inherit; color: inherit; padding: 0; }
 .string { color: var(--string); }
 .number { color: var(--number); }
 .comment, .properties { color: var(--muted); }
+.key { color: #1b5da1; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+    .key { color: #8ccaff; }
+    .data .number { color: #f8bc80; }
+}
+main:has(> .data) { max-width: 74rem; padding: 22px 20px 36px; }
+.data {
+    counter-reset: line;
+    background: transparent;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.65;
+}
+.data .line {
+    position: relative;
+    display: block;
+    min-height: 1.65em;
+    padding-left: 6.7ch;
+    counter-increment: line;
+}
+.data .line::before {
+    content: counter(line);
+    position: absolute;
+    left: 0;
+    width: 4.4ch;
+    padding-right: 1ch;
+    text-align: right;
+    border-right: 1px solid var(--line);
+    color: var(--muted);
+    -webkit-user-select: none;
+}
+.data .line:hover { background: var(--surface); }
+.data .comment { font-style: italic; }
+.data .number { font-weight: 550; }
+.data.plain { padding-inline: .5em; }
 .properties { font-size: .8em; white-space: pre-wrap; }
 .properties + h1 { margin-top: .8em; }
 .scroll { overflow-x: auto; margin: 1.1em 0; border: 1px solid var(--line); border-radius: 10px; }

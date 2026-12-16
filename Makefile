@@ -4,6 +4,7 @@ FLAGS := -swift-version 6 -parse-as-library -target $(shell uname -m)-apple-maco
 # Swift 6.2 can reuse an incompatible PDFKit module across app and extension builds.
 CACHE ?= build/ModuleCache
 RENDERER := $(wildcard Renderer/*.swift)
+SAMPLES := Samples/Маршрут.md Samples/Маршрут.json Samples/Маршрут.yaml
 SIGN := codesign --force --sign - --timestamp=none --options runtime
 
 .PHONY: all test verify install
@@ -24,7 +25,7 @@ build/Markleaf: App/MarkleafApp.swift
 
 $(APP)/Contents/_CodeSignature/CodeResources: build/MarkleafPreview build/Markleaf build/Markleaf.icns \
     App/Info.plist App/Markleaf.entitlements Extension/Info.plist Extension/Preview.entitlements \
-    Extension/Reading.css Samples/Маршрут.md Makefile
+    Extension/Reading.css $(SAMPLES) Makefile
 	plutil -lint App/Info.plist App/Markleaf.entitlements Extension/Info.plist Extension/Preview.entitlements
 	mkdir -p $(EXT)/Contents/MacOS $(EXT)/Contents/Resources
 	cp build/MarkleafPreview $(EXT)/Contents/MacOS/
@@ -34,7 +35,7 @@ $(APP)/Contents/_CodeSignature/CodeResources: build/MarkleafPreview build/Markle
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp build/Markleaf $(APP)/Contents/MacOS/
 	cp App/Info.plist $(APP)/Contents/
-	cp build/Markleaf.icns Samples/Маршрут.md $(APP)/Contents/Resources/
+	cp build/Markleaf.icns $(SAMPLES) $(APP)/Contents/Resources/
 	$(SIGN) --entitlements App/Markleaf.entitlements $(APP)
 
 verify: $(APP)/Contents/_CodeSignature/CodeResources
