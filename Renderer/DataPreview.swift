@@ -17,14 +17,15 @@ enum DataPreview {
         let bytes = Array(source.utf8)
         var lines: [String] = []
         var line = ""
-        var depth = 0
+        var starts: [Int] = []
+        var blocks: [(start: Int, end: Int, closing: UnicodeScalar)] = []
         var index = 0
         var tokens = 0
         var previous: UnicodeScalar?
 
         func newLine() {
             lines.append(line)
-            line = String(repeating: "  ", count: depth)
+            line = String(repeating: "  ", count: starts.count)
         }
 
         while index < bytes.count {
@@ -34,7 +35,7 @@ enum DataPreview {
                 continue
             }
             tokens += 1
-            guard lines.count < maxLines, depth < 128, tokens <= maxTokens else {
+            guard lines.count < maxLines, starts.count < 128, tokens <= maxTokens else {
                 return unstyled(source)
             }
             let start = index
@@ -45,13 +46,15 @@ enum DataPreview {
             switch symbol {
             case "{", "[":
                 line.unicodeScalars.append(symbol)
-                depth += 1
+                starts.append(lines.count)
             case "}", "]":
-                guard depth > 0, previous != "," else {
+                guard let opening = starts.popLast(), previous != "," else {
                     return plain(source, message: "Не удалось разобрать JSON. Показан исходный текст.")
                 }
-                depth -= 1
-                if !opened { newLine() }
+                if !opened {
+                    newLine()
+                    blocks.append((opening, lines.count, symbol))
+                }
                 line.unicodeScalars.append(symbol)
             case ",":
                 line += ","
@@ -82,7 +85,19 @@ enum DataPreview {
             previous = symbol
         }
         lines.append(line)
-        return numbered(lines)
+
+        // Number the expanded document once so hiding descendants never renumbers siblings.
+        var rows = lines.enumerated().map { index, text in
+            "<span data-line=\"\(index + 1)\" class=\"line\">\(text)</span>"
+        }
+        for block in blocks {
+            let comma = lines[block.end].hasSuffix(",") ? "," : ""
+            let suffix = "…\(block.closing)\(comma)"
+            rows[block.start] = "<details open><summary data-line=\"\(block.start + 1)\" data-folded=\"\(suffix)\" class=\"line\">"
+                + "<span class=\"chevron\" aria-hidden=\"true\"></span>\(lines[block.start])</summary>"
+            rows[block.end] += "</details>"
+        }
+        return "<div class=\"data json\">\(rows.joined())</div>"
     }
 
     static func yaml(_ source: String) -> String {

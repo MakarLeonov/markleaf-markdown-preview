@@ -108,7 +108,7 @@ blockquote {
     color: var(--accent);
 }
 .label + p { margin-top: .25em; }
-code, pre, .language { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+code, pre, .language, .json { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 code { padding: .15em .34em; background: var(--surface); color: var(--accent); font-size: .88em; border-radius: 5px; }
 pre, .source {
     margin: 1.25em 0;
@@ -161,6 +161,24 @@ main:has(> .data) { max-width: 74rem; padding: 22px 20px 36px; }
     -webkit-user-select: none;
 }
 .data .line:hover { background: var(--surface); }
+.json .line { padding-left: 8.2ch; counter-increment: none; }
+.json .line::before { content: attr(data-line); }
+.json summary { cursor: pointer; list-style: none; }
+.json summary::-webkit-details-marker { display: none; }
+.json summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.json .chevron {
+    position: absolute;
+    left: 6.3ch;
+    top: .62em;
+    width: .38em;
+    height: .38em;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+}
+.json details[open] > summary .chevron { transform: translateY(-.1em) rotate(45deg); }
+.json summary:hover .chevron { border-color: var(--accent); }
+.json details:not([open]) > summary::after { content: attr(data-folded); color: var(--muted); }
 .data .comment { font-style: italic; }
 .data .number { font-weight: 550; }
 .data.plain { padding-inline: .5em; }
