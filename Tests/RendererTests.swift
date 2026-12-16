@@ -59,9 +59,10 @@ struct RendererTests {
             PreviewDocument(source: source, fileExtension: ext).html(css: "")
         }
         func rows(_ page: String) -> [String] {
-            page.components(separatedBy: "<span class=\"line\">").dropFirst().map {
-                let line = $0.components(separatedBy: "</pre>")[0]
-                return line.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            let marked = page.replacingOccurrences(of: #"<(?:summary|span) [^>]*class="line">"#,
+                                                   with: "<row>", options: .regularExpression)
+            return marked.components(separatedBy: "<row>").dropFirst().map {
+                $0.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
                     .replacingOccurrences(of: "&quot;", with: "\"")
                     .replacingOccurrences(of: "&#39;", with: "'")
                     .replacingOccurrences(of: "&lt;", with: "<")
@@ -78,12 +79,29 @@ struct RendererTests {
             "{", "  \"z\": [", "    true,", "    null,", "    {},", "    []", "  ],",
             "  \"a\": -4.20e-05,", "  \"a\": 9007199254740993", "}"
         ], "JSON indentation, original order, duplicate keys and exact numbers")
+        let tree = DataPreview.json(#"{"a":[{"b":1},{"c":[]}],"d":{},"e":"[}]"}"#)
+        try expect(tree.components(separatedBy: "<details open>").count == 5
+            && tree.components(separatedBy: "</details>").count == 5, "all nonempty containers open by default")
+        try expect(tree.hasPrefix(#"<div class="data json"><details open><summary data-line="1" data-folded="…}""#)
+            && tree.hasSuffix("}</span></details></div>"), "foldable root object")
+        try expect(tree.contains(#"<summary data-line="2" data-folded="…],""#)
+            && tree.contains(#"<summary data-line="3" data-folded="…},""#)
+            && tree.contains(#"<summary data-line="6" data-folded="…}""#), "collapsed closing brackets and commas")
+        try expect(tree.contains(#"},</span></details><details open><summary data-line="6""#)
+            && tree.contains(#"],</span></details><span data-line="10""#), "siblings stay outside the folded subtree")
+        try expect(DataPreview.json("[1]").contains(#"<summary data-line="1" data-folded="…]""#)
+            && !DataPreview.json("[]").contains("<details") && !DataPreview.json("{}").contains("<details")
+            && !DataPreview.json("42").contains("<details"), "root array, empty containers and scalar")
+        let fake = DataPreview.json(#"["</summary></details><script>"]"#)
+        try expect(fake.contains("&lt;/summary&gt;&lt;/details&gt;&lt;script&gt;")
+            && !fake.contains("<script"), "JSON text cannot inject disclosure markup")
         let escaped = #""Привет \" , : } [ \\ \u2600 </span><script>""#
         let string = preview(escaped, ext: "json")
         try expect(rows(string) == [escaped] && !string.contains("<script>"), "escaped JSON string")
         try expect(rows(preview("false", ext: "json")) == ["false"], "top-level JSON literal")
         let broken = preview("{\"tag\": <img>}", ext: "json")
-        try expect(broken.contains("Не удалось разобрать JSON") && broken.contains("&lt;img&gt;"), "broken JSON fallback")
+        try expect(broken.contains("Не удалось разобрать JSON") && broken.contains("&lt;img&gt;")
+            && !broken.contains("<details"), "broken JSON fallback")
         try expect(preview("[1,]", ext: "json").contains("[1,]"), "trailing comma fallback")
         let yamlFile = URL(fileURLWithPath: "Samples/Маршрут.yaml")
         let yaml = try PreviewDocument.read(yamlFile).html(css: css)
